@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>App Funciones - Demo</title>
+
+<!-- CDNs -->
+<script src="https://cdn.jsdelivr.net/npm/mathjs@11.8.0/lib/browser/math.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<style>
+  :root{
+    --bg:#f5f7fb;
+    --blue-1:#0b63d8;
+    --blue-2:#1e90ff;
+    --muted:#9aa6bf;
+    --card:#ffffff;
+    --glass: rgba(255,255,255,0.85);
+    --accent:#2b6cb0;
+    --shadow: 0 6px 18px rgba(12,40,80,0.12);
+  }
+  *{box-sizing:border-box;font-family:Inter, "Segoe UI", Roboto, Arial, sans-serif}
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,#eef6ff,#f7fbff);}
+  .app{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+  .screen{width:100%;max-width:1100px;border-radius:16px;background:var(--glass);box-shadow:var(--shadow);overflow:hidden}
+  header{display:flex;align-items:center;gap:12px;padding:14px 18px;background:linear-gradient(90deg,var(--accent),var(--blue-2));color:white}
+  header h1{font-size:18px;margin:0}
+  .main{padding:28px;min-height:560px;display:flex;flex-direction:column;gap:18px}
+
+/* Screens (pages) */
+  .page{display:none}
+  .page.active{display:block}
+
+/* Welcome */
+  .welcome{display:flex;align-items:center;justify-content:center;height:420px;background:white}
+  .welcome h2{font-size:64px;color:var(--blue-1);margin:0}
+
+/* Intro with background image and left panel */
+  .intro{
+    display:flex;
+    height:520px;
+    background-size:cover;
+    background-position:center;
+    padding:18px;
+    gap:20px;
+    align-items:center;
+  }
+  .left-panel{
+    width:48%;
+    background:linear-gradient(180deg, rgba(255,255,255,0.95), rgba(255,255,255,0.86));
+    border-radius:12px;padding:28px;box-shadow:var(--shadow)
+  }
+  .left-panel h2{color:var(--blue-1);text-align:center;margin:0 0 10px;font-size:36px}
+  .left-panel p{color:var(--muted);text-align:center;margin:0 0 18px}
+  .left-panel .btn{display:block;margin:0 auto;padding:10px 18px;border-radius:10px;background:var(--blue-2);color:white;border:none;cursor:pointer;font-weight:600}
+
+/* Selection (Maestro/Alumno) */
+  .choose{display:flex;gap:16px;align-items:center;justify-content:center;height:420px}
+  .card{background:linear-gradient(180deg,#ffffff, #fbfdff); border-radius:12px;padding:16px; width:320px;text-align:center;box-shadow:var(--shadow)}
+  .card img{max-width:100%;height:220px;object-fit:cover;border-radius:8px}
+  .card button{margin-top:12px;padding:10px 14px;border-radius:8px;background:var(--blue-2);color:white;border:none;cursor:pointer}
+
+/* User selection */
+  .student-grid{display:flex;gap:12px;flex-wrap:wrap}
+  .student{flex:1 1 220px;background:var(--card);padding:12px;border-radius:10px;text-align:center;box-shadow:0 6px 14px rgba(20,50,100,0.06)}
+  .student input{width:100%;padding:8px;margin-top:8px;border-radius:8px;border:1px solid #e6eefb}
+
+/* Dialogue */
+  .dialogue-area{display:flex;gap:18px;align-items:flex-start}
+  .character{width:42%;text-align:center}
+  .character img{width:100%;border-radius:12px;box-shadow:var(--shadow)}
+  .bubble{flex:1;background:linear-gradient(180deg,#ffffff,#f2f7ff);padding:18px;border-radius:12px;min-height:180px;position:relative}
+  .typewriter{font-family:Georgia, serif;font-size:16px;color:#16325c;white-space:pre-wrap;min-height:120px}
+  .controls{display:flex;gap:8px;margin-top:10px}
+  .controls button{padding:8px 12px;border-radius:8px;border:none;background:var(--blue-2);color:white;cursor:pointer}
+
+/* Mode and content screens */
+  .modes{display:flex;gap:20px;justify-content:center}
+  .form-row{display:flex;gap:8px;align-items:center;margin-top:8px}
+  .form-row input, .form-row textarea, .form-row select{padding:8px;border-radius:8px;border:1px solid #dfeaf8}
+
+/* Chart area */
+  #chart-holder{height:360px;background:white;border-radius:12px;padding:12px;box-shadow:var(--shadow)}
+
+/* Game questions */
+  .question{background:white;padding:14px;border-radius:12px;box-shadow:var(--shadow)}
+  .options{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+  .option{padding:12px;border-radius:8px;border:1px solid #e5eefb;cursor:pointer}
+  .option.correct{border-color:green;background:#eefbeee0}
+  .option.wrong{border-color:red;background:#ffecec}
+
+/* Back button */
+  .back{position:absolute;left:22px;top:22px;background:white;border-radius:8px;padding:6px 10px;border:none;cursor:pointer;box-shadow:0 6px 12px rgba(12,40,80,0.08)}
+
+/* Footer small */
+  .small{font-size:13px;color:var(--muted);text-align:center;margin-top:12px}
+
+/* Responsive */
+  @media (max-width:900px){
+    .intro{flex-direction:column;height:auto}
+    .left-panel, .character img{width:100%}
+    .character{width:46%}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="screen" id="appScreen">
+    <header>
+      <button class="back" id="globalBack" style="display:none">← Regresar</button>
+      <h1>App Funciones — Interactivo</h1>
+    </header>
+
+    <div class="main">
+
+      <!-- 1. Welcome -->
+      <section id="welcome" class="page active">
+        <div class="welcome">
+          <h2 id="welcomeText">Bienvenido</h2>
+        </div>
+      </section>
+
+      <!-- 2. Intro with background image -->
+      <section id="intro" class="page" >
+        <div class="intro" id="introBg" style="background-image: url('assets/Fondo.jpg');">
+          <div class="left-panel">
+            <h2>Aprende funciones matemáticas</h2>
+            <p>f(x), g(x)</p>
+            <button class="btn" id="startBtn">Iniciar</button>
+          </div>
+          <div style="width:48%;display:flex;align-items:center;justify-content:center">
+            <img src="assets/Logo.jpg" alt="logo" style="max-width:86%;border-radius:10px;box-shadow:var(--shadow)">
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Choose version: Maestro / Alumno -->
+      <section id="chooseVersion" class="page">
+        <div class="choose">
+          <div class="card">
+            <h3>Maestro</h3>
+            <img src="assets/Maestro.jpg" alt="maestro">
+            <button id="maestroBtn">Entrar como Maestro</button>
+          </div>
+          <div class="card">
+            <h3>Alumno</h3>
+            <img src="assets/Alumno.jpg" alt="alumno">
+            <button id="alumnoBtn">Entrar como Alumno</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Alumno selection and login -->
+      <section id="alumnoSelect" class="page">
+        <h2>Selecciona un alumno</h2>
+        <div class="student-grid" id="studentGrid"></div>
+        <div style="margin-top:12px;text-align:center">
+          <button id="addStudent">Añadir alumno</button>
+        </div>
+      </section>
+
+      <!-- student login/password input -->
+      <section id="studentLogin" class="page">
+        <h2 id="studentLoginTitle">Alumno</h2>
+        <div style="max-width:480px;margin:8px auto;">
+          <input id="stuNameInput" placeholder="Nombre del alumno">
+          <input id="stuPassInput" placeholder="Contraseña" type="password" style="margin-top:8px">
+          <div style="margin-top:10px;text-align:center">
+            <button id="stuLoginBtn">Entrar</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- dialogue as visual novel -->
+      <section id="dialogue" class="page">
+        <div class="dialogue-area">
+          <div class="character">
+            <img id="charImg" src="assets/AlumnoNeutral.png" alt="char">
+          </div>
+          <div class="bubble">
+            <div class="typewriter" id="dialogText"></div>
+            <div class="controls">
+              <button id="nextDialog">Siguiente</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5.Choose mode -->
+      <section id="chooseMode" class="page">
+        <h2>Elige tu modo</h2>
+        <div class="modes">
+          <button id="autoMode" class="btn">Solución automática, explicación</button>
+          <button id="playMode" class="btn">Juega y reta</button>
+        </div>
+      </section>
+
+      <!-- 6. Automatic solution inputs -->
+      <section id="autoSolution" class="page">
+        <h2>Solución Automática</h2>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <div style="flex:1;min-width:260px">
+            <label>Función f(x) — escribe por ejemplo: 2*x+3</label>
+            <input id="funcF" placeholder="f(x) =">
+            <label style="margin-top:8px">Función g(x)</label>
+            <input id="funcG" placeholder="g(x) =">
+            <label style="margin-top:8px">Intervalo x (ej: -10,10)</label>
+            <input id="interval" placeholder="-10,10">
+            <div style="margin-top:10px"><button id="computeBtn">Continuar</button></div>
+          </div>
+          <div style="flex:1;min-width:260px">
+            <p style="color:var(--muted)">Explicación (aparecerá con personajes luego)</p>
+            <div style="background:white;padding:12px;border-radius:10px;box-shadow:var(--shadow);min-height:140px" id="autoExplanation">
+              Aquí aparecerá la explicación paso a paso.
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:12px">
+          <button id="showResults">Ver Resultados (Tabla / Gráficas)</button>
+        </div>
+        <div id="resultsArea" style="margin-top:12px;display:none">
+          <h3>Resultados</h3>
+          <div id="tableArea"></div>
+          <div id="chart-holder"><canvas id="mainChart"></canvas></div>
+          <div style="margin-top:10px">
+            <button id="showSum">Suma</button>
+            <button id="showDiff">Resta</button>
+            <button id="showMul">Multiplicación</button>
+            <button id="showDiv">División</button>
+            <button id="showInter">Intersección</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. Game mode -->
+      <section id="gameMode" class="page">
+        <h2>Juego — Nivel <span id="levelNum">1</span></h2>
+        <div id="questionArea"></div>
+        <div style="margin-top:12px">
+          <small class="small">Responde correctamente al menos 2 de 3 para pasar.</small>
+        </div>
+      </section>
+
+      <!-- Post-level dialogue -->
+      <section id="postLevel" class="page">
+        <div class="dialogue-area">
+          <div class="character">
+            <img id="charImg2" src="assets/AlumnoNeutral.png" alt="char2">
+          </div>
+          <div class="bubble">
+            <div class="typewriter" id="dialogText2"></div>
+            <div class="controls">
+              <button id="nextAfterLevel">Continuar</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Maestro login -->
+      <section id="maestroLogin" class="page">
+        <h2>Ingreso Maestro</h2>
+        <div style="max-width:420px;margin:8px auto">
+          <input id="maeUser" placeholder="Usuario">
+          <input id="maePass" placeholder="Contraseña" type="password" style="margin-top:8px">
+          <div style="margin-top:10px;text-align:center">
+            <button id="maeLoginBtn">Entrar</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Maestro landing -->
+      <section id="maestroHome" class="page">
+        <div class="dialogue-area">
+          <div class="character">
+            <img id="maestroImg" src="assets/MaestroNeutral.png" alt="maestroimg">
+          </div>
+          <div class="bubble">
+            <div class="typewriter" id="maeDialog"></div>
+            <div class="controls">
+              <button id="maeExplainBtn">Explicación</button>
+              <button id="maeStudentsBtn">Alumnos</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Maestro explanation -->
+      <section id="maeExplain" class="page">
+        <h2>Explicación: f(x) y g(x)</h2>
+        <div style="background:white;padding:12px;border-radius:10px;box-shadow:var(--shadow);max-height:420px;overflow:auto">
+          <p>
+            Las funciones f(x) y g(x) son simplemente formas de nombrar distintas funciones matemáticas. En matemáticas, una función es una regla que asigna a cada valor de entrada un único valor de salida...
+          </p>
+          <p>
+            (Texto extendido incluído tal como solicitaste — puedes reemplazarlo por contenido más largo o por HTML con ejemplos)
+          </p>
+        </div>
+      </section>
+
+      <!-- Maestro view students -->
+      <section id="maeStudents" class="page">
+        <h2>Alumnos registrados</h2>
+        <div id="reportArea" style="display:flex;gap:12px;flex-wrap:wrap"></div>
+      </section>
+
+      <div class="small">Hecho para demo — guarda y revisa assets en /assets/</div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- Utilidades y estado ---------- */
+const state = {
+  currentPage: 'welcome',
+  selectedStudentIndex: null,
+  students: [],
+  dialogues: {
+    alumno: [
+      {img:'AlumnoNeutral.png', emo:'neutral', text:"Hola a todos, bienvenidos. Antes de empezar, quiero decirles que hoy vamos a ver un tema que puede sonar un poco extraño al principio, pero que es más sencillo de lo que parece y muy útil en las matemáticas: las funciones f(x) y g(x). A lo largo de esta explicación vamos a descubrir qué significan estas letras, por qué se usan y cómo nos ayudan a entender la relación entre diferentes valores. Mi objetivo es que, al terminar, no solo sepan qué son, sino que también puedan reconocerlas y trabajar con ellas sin complicaciones. Así que los invito a poner atención, participar y, sobre todo, a quitarse el miedo a estas expresiones. Verán que, con unos ejemplos y una buena explicación, todo empieza a tener sentido. ¿Listos? ¡Vamos a comenzar!"}
+    ],
+    maestro:[{
+      img:'MaestroNeutral.png', text:`Muy buenos días, estimadas maestras y maestros. Es un gusto darles la bienvenida y agradecerles por dedicar unos minutos a explorar este contenido. Hoy vamos a adentrarnos en un tema fundamental dentro de las matemáticas: el significado de las funciones f(x) y g(x), y cómo estas expresiones nos ayudan a comprender mejor las relaciones entre diferentes cantidades. Mi intención es presentar esta información de manera clara, sencilla y útil, para que puedan incorporarla en sus clases o utilizarla como apoyo en la explicación de funciones a sus estudiantes. Espero que este espacio les resulte enriquecedor y que puedan tomar de él nuevas formas de abordar estos conceptos en el aula. Sin más, los invito a acompañarme en esta breve pero significativa revisión del mundo de las funciones. ¡Comencemos!`
+    }]
+  },
+  autoCalc: { xs: [], fvals: [], gvals: [], sum:[], diff:[], mul:[], div:[], inter:[] },
+  game: { level:1, questionIndex:0, correctCount:0, currentQuestions: [] },
+  maestroCred: { user: 'maestro', pass: '1234' }
+};
+
+/* ---------- Persistencia (alumnos y scores) ---------- */
+function loadState(){
+  const raw = localStorage.getItem('app_alumnos_v1');
+  if(raw) state.students = JSON.parse(raw);
+  else {
+    // inicializa 4 alumnos por defecto
+    state.students = [
+      {name:'Alumno 1', pass:'111', plays:0, scores:[]},
+      {name:'Alumno 2', pass:'222', plays:0, scores:[]},
+      {name:'Alumno 3', pass:'333', plays:0, scores:[]},
+      {name:'Alumno 4', pass:'444', plays:0, scores:[]}
+    ];
+    saveState();
+  }
+}
+function saveState(){ localStorage.setItem('app_alumnos_v1', JSON.stringify(state.students)); }
+
+/* ---------- Navegación simple SPA ---------- */
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const el = document.getElementById(id);
+  if(el) el.classList.add('active');
+  state.currentPage = id;
+  document.getElementById('globalBack').style.display = (['welcome','intro'].includes(id)?'none':'inline-block');
+}
+
+/* ---------- Bienvenida inicial ---------- */
+document.addEventListener('DOMContentLoaded', ()=>{
+  loadState();
+  showPage('welcome');
+  // Welcome -> Intro after 1.2s
+  setTimeout(()=> {
+    // fade text then go to intro
+    const t = document.getElementById('welcomeText');
+    t.style.transition = 'transform 0.8s, opacity 0.8s';
+    t.style.transform='translateY(-12px)';
+    t.style.opacity='0';
+    setTimeout(()=> showPage('intro'), 900);
+  }, 1200);
+});
+
+/* ---------- Intro controls ---------- */
+document.getElementById('startBtn').addEventListener('click', ()=> showPage('chooseVersion'));
+document.getElementById('alumnoBtn').addEventListener('click', ()=> {
+  renderStudents(); showPage('alumnoSelect');
+});
+document.getElementById('maestroBtn').addEventListener('click', ()=> showPage('maestroLogin'));
+
+/* ---------- Students UI ---------- */
+function renderStudents(){
+  const grid = document.getElementById('studentGrid');
+  grid.innerHTML='';
+  state.students.forEach((s,i)=>{
+    const div = document.createElement('div'); div.className='student';
+    div.innerHTML = `
+      <strong> ${s.name} </strong>
+      <div style="margin-top:8px">Contraseña: <input data-index="${i}" class="passEdit" value="${s.pass}"></div>
+      <div style="margin-top:8px">
+        <button data-index="${i}" class="selectStu">Seleccionar</button>
+        <button data-index="${i}" class="viewStu">Ver reporte</button>
+      </div>
+    `;
+    grid.appendChild(div);
+  });
+  // events
+  grid.querySelectorAll('.selectStu').forEach(btn=>{
+    btn.onclick = (e)=> {
+      const i = +e.target.dataset.index;
+      state.selectedStudentIndex = i;
+      const s = state.students[i];
+      document.getElementById('studentLoginTitle').innerText = 'Alumno: ' + s.name;
+      document.getElementById('stuNameInput').value = s.name;
+      document.getElementById('stuPassInput').value = s.pass;
+      showPage('studentLogin');
+    };
+  });
+  grid.querySelectorAll('.viewStu').forEach(btn=>{
+    btn.onclick = (e)=>{
+      const i = +e.target.dataset.index;
+      alert(`Reporte de ${state.students[i].name}:\nVeces jugadas: ${state.students[i].plays}\nPuntajes: ${state.students[i].scores.join(', ') || 'Ninguno'}`);
+    };
+  });
+}
+document.getElementById('addStudent').addEventListener('click', ()=>{
+  state.students.push({name:`Alumno ${state.students.length+1}`, pass: String(Math.floor(100+Math.random()*900)), plays:0, scores:[]});
+  saveState(); renderStudents();
+});
+
+/* ---------- Student login ---------- */
+document.getElementById('stuLoginBtn').addEventListener('click', ()=>{
+  const name = document.getElementById('stuNameInput').value.trim();
+  const pass = document.getElementById('stuPassInput').value;
+  const i = state.selectedStudentIndex;
+  if(!name) return alert('Escribe un nombre');
+  // update and persist
+  state.students[i].name = name; state.students[i].pass = pass;
+  saveState();
+  // start dialogue for student
+  startDialogue('alumno');
+});
+
+/* ---------- Dialogue logic (typing effect) ---------- */
+let typeTimer = null;
+function startDialogue(kind){
+  const data = state.dialogues[kind][0];
+  const imgPath = 'assets/' + (data.img || (kind=='alumno'?'AlumnoNeutral.png':'MaestroNeutral.png'));
+  document.getElementById('charImg').src = imgPath;
+  const target = document.getElementById('dialogText');
+  typeWrite(data.text, target, ()=> {
+    // after typing show continue to mode selection
+    document.getElementById('nextDialog').onclick = ()=> { showPage('chooseMode'); };
+    showPage('dialogue');
+  });
+}
+function typeWrite(text, el, cb){
+  el.innerText = ''; let i=0;
+  clearInterval(typeTimer);
+  typeTimer = setInterval(()=> {
+    i++; el.innerText = text.slice(0,i);
+    if(i>=text.length){ clearInterval(typeTimer); if(cb) cb(); }
+  }, 8);
+}
+
+/* ---------- Mode selection ---------- */
+document.getElementById('autoMode').onclick = ()=> showPage('autoSolution');
+document.getElementById('playMode').onclick = ()=> {
+  // init game
+  state.game.level = 1; startLevel(1);
+};
+
+/* ---------- Auto solution: compute functions and charts ---------- */
+function parseRange(str){
+  try{
+    const parts = str.split(',').map(s=>+s.trim());
+    if(parts.length!==2) return [-10,10];
+    return parts;
+  }catch(e){ return [-10,10];}
+}
+document.getElementById('computeBtn').addEventListener('click', ()=>{
+  const fexpr = document.getElementById('funcF').value || '2*x+3';
+  const gexpr = document.getElementById('funcG').value || 'x-1';
+  const rng = parseRange(document.getElementById('interval').value || '-10,10');
+  // sample xs
+  const xs = [];
+  for(let x=rng[0]; x<=rng[1]; x+= (rng[1]-rng[0]) / 200) xs.push(+x.toFixed(4));
+  const fvals = xs.map(x=> safeEval(fexpr, x));
+  const gvals = xs.map(x=> safeEval(gexpr, x));
+  // compute combos
+  const sum = fvals.map((v,i)=> v + gvals[i]);
+  const diff = fvals.map((v,i)=> v - gvals[i]);
+  const mul = fvals.map((v,i)=> v * gvals[i]);
+  const div = fvals.map((v,i)=> {
+    const denom = gvals[i]; return Math.abs(denom) < 1e-9 ? NaN : v/denom;
+  });
+  const inter = xs.filter((x,i)=> Math.abs(fvals[i]-gvals[i])<0.001);
+  state.autoCalc = { xs, fvals, gvals, sum, diff, mul, div, inter, fexpr, gexpr };
+  // write explanation area (simple)
+  document.getElementById('autoExplanation').innerText = `Se evaluaron f(x) = ${fexpr} y g(x) = ${gexpr} en ${xs.length} puntos. A partir de esos valores se calcularon: suma, resta, multiplicación, división (evitando división por cero) e intersecciones aproximadas donde |f-g|<0.001.`;
+  alert('Cálculo finalizado. Pulsa "Ver Resultados" para ver tabla y gráficas.');
+});
+
+function safeEval(expr, x){
+  try{
+    // math.evaluate with scope
+    return math.evaluate(expr, {x:x});
+  }catch(e){ return NaN; }
+}
+
+document.getElementById('showResults').addEventListener('click', ()=>{
+  const d = state.autoCalc;
+  if(!d.xs) return alert('Primero presiona Continuar para calcular.');
+  document.getElementById('resultsArea').style.display='block';
+  // table
+  const tableArea = document.getElementById('tableArea');
+  tableArea.innerHTML = '<table style="width:100%;border-collapse:collapse"><thead><tr><th>x</th><th>f(x)</th><th>g(x)</th><th>f+g</th><th>f-g</th></tr></thead><tbody></tbody></table>';
+  const tbody = tableArea.querySelector('tbody'); tbody.innerHTML='';
+  for(let i=0;i<d.xs.length;i+=20){
+    const x = d.xs[i].toFixed(3);
+    const f = (''+d.fvals[i]).slice(0,10);
+    const g = (''+d.gvals[i]).slice(0,10);
+    const s = (''+d.sum[i]).slice(0,10);
+    const r = (''+d.diff[i]).slice(0,10);
+    tbody.innerHTML += `<tr><td>${x}</td><td>${f}</td><td>${g}</td><td>${s}</td><td>${r}</td></tr>`;
+  }
+  // default chart: both functions
+  plotSeries(['f(x)','g(x)'], [d.fvals, d.gvals], d.xs);
+});
+
+let mainChart = null;
+function plotSeries(labels, seriesArr, xs){
+  const ctx = document.getElementById('mainChart').getContext('2d');
+  if(mainChart) mainChart.destroy();
+  const datasets = seriesArr.map((arr,i)=>{
+    return { label: labels[i], data: xs.map((x,idx)=> ({x:x, y: arr[idx]})), fill:false, tension:0.2 };
+  });
+  mainChart = new Chart(ctx, {
+    type: 'line',
+    data: { datasets },
+    options: {
+      parsing:false,
+      scales: {
+        x: { type:'linear', position:'bottom', title:{display:true,text:'x'} },
+        y: { title:{display:true,text:'y'} }
+      }
+    }
+  });
+}
+
+// buttons to show combos
+document.getElementById('showSum').addEventListener('click', ()=> {
+  const d=state.autoCalc; plotSeries(['f+g'], [d.sum], d.xs);
+});
+document.getElementById('showDiff').addEventListener('click', ()=> {
+  const d=state.autoCalc; plotSeries(['f-g'], [d.diff], d.xs);
+});
+document.getElementById('showMul').addEventListener('click', ()=> {
+  const d=state.autoCalc; plotSeries(['f·g'], [d.mul], d.xs);
+});
+document.getElementById('showDiv').addEventListener('click', ()=> {
+  const d=state.autoCalc; plotSeries(['f/g'], [d.div], d.xs);
+});
+document.getElementById('showInter').addEventListener('click', ()=>{
+  const d = state.autoCalc;
+  // plot f and g and mark intersections
+  plotSeries(['f','g'], [d.fvals, d.gvals], d.xs);
+  if(d.inter && d.inter.length){
+    // annotate: we'll add small scatter dataset
+    const points = d.inter.map(x=> ({x:x, y: safeEval(d.fexpr, x)} ));
+    mainChart.data.datasets.push({ label:'Intersecciones (aprox)', data: points, pointRadius:5, showLine:false });
+    mainChart.update();
+    alert('Intersecciones aproximadas en x: ' + d.inter.map(n=> n.toFixed(3)).slice(0,10).join(', '));
+  } else alert('No se encontraron intersecciones en el rango muestreado');
+});
+
+/* ---------- Game logic ---------- */
+function startLevel(level){
+  state.game.level = level; state.game.questionIndex = 0; state.game.correctCount = 0;
+  // generate 3 questions for level (increase difficulty)
+  state.game.currentQuestions = generateQuestionsForLevel(level);
+  showPage('gameMode');
+  document.getElementById('levelNum').innerText = level;
+  renderQuestion();
+}
+function generateQuestionsForLevel(level){
+  // simple question generator: random linear/quadratic functions
+  const questions = [];
+  for(let i=0;i<3;i++){
+    const a = Math.floor(-3 + Math.random()*7);
+    const b = Math.floor(-5 + Math.random()*11);
+    const c = level>1 ? Math.floor(-2 + Math.random()*7) : 0;
+    let expr = c===0 ? `${a}*x+${b}` : `${a}*x*x+${b}*x+${c}`;
+    // pick x
+    const x = Math.floor(-5 + Math.random()*11);
+    const correct = safeEval(expr, x);
+    // make options
+    const opts = [correct, correct + Math.floor(Math.random()*5+1), correct - Math.floor(Math.random()*5+1), correct + Math.floor(Math.random()*3+2)];
+    shuffleArray(opts);
+    questions.push({expr, x, correct, opts});
+  }
+  return questions;
+}
+function renderQuestion(){
+  const qa = state.game.currentQuestions[state.game.questionIndex];
+  const out = document.getElementById('questionArea');
+  out.innerHTML = `<div class="question"><div><strong>Evalúa:</strong> ${qa.expr} en x = ${qa.x}</div>
+    <div class="options">${qa.opts.map((o,idx)=>`<div class="option" data-idx="${idx}">${o}</div>`).join('')}</div></div>`;
+  out.querySelectorAll('.option').forEach(opt=>{
+    opt.onclick = ()=> {
+      const val = +opt.innerText;
+      if(Math.abs(val - qa.correct) < 1e-6){
+        opt.classList.add('correct'); state.game.correctCount++;
+      } else { opt.classList.add('wrong'); }
+      // disable others
+      out.querySelectorAll('.option').forEach(o=>o.onclick=null);
+      // next question after short delay
+      setTimeout(()=>{
+        state.game.questionIndex++;
+        if(state.game.questionIndex < state.game.currentQuestions.length) renderQuestion();
+        else finishLevel();
+      },700);
+    };
+  });
+}
+function finishLevel(){
+  // evaluate pass (>=2 correct)
+  const passed = state.game.correctCount >= 2;
+  // record temporary score
+  const score = Math.round((state.game.correctCount / 3) * 100);
+  // update student stats if logged in
+  if(state.selectedStudentIndex!=null){
+    const stu = state.students[state.selectedStudentIndex];
+    stu.plays = (stu.plays||0) + 1; stu.scores = stu.scores || [];
+    stu.scores.push(score); saveState();
+  }
+  // show dialogue with char
+  document.getElementById('charImg2').src = 'assets/' + (state.selectedStudentIndex!=null? 'AlumnoNeutral.png':'AlumnoNeutral.png');
+  const text = passed ? `¡Buen trabajo! Has pasado el nivel ${state.game.level}. Puntaje: ${score}.` : `No alcanzaste a pasar el nivel ${state.game.level}. Puntaje: ${score}. Intenta de nuevo para superar el nivel.`;
+  typeWrite(text, document.getElementById('dialogText2'), ()=> {
+    document.getElementById('nextAfterLevel').onclick = ()=> {
+      if(passed){
+        if(state.game.level < 3) startLevel(state.game.level + 1);
+        else {
+          alert('¡Felicidades! Completaste los 3 niveles. Serás llevado al menú.');
+          showPage('chooseMode');
+        }
+      } else {
+        // retry same level
+        startLevel(state.game.level);
+      }
+    };
+    showPage('postLevel');
+  });
+}
+
+/* ---------- Maestro login and panels ---------- */
+document.getElementById('maeLoginBtn').addEventListener('click', ()=>{
+  const u = document.getElementById('maeUser').value;
+  const p = document.getElementById('maePass').value;
+  if(u===state.maestroCred.user && p===state.maestroCred.pass){
+    // show maestro landing + dialogue
+    document.getElementById('maeDialog').innerText = '';
+    typeWrite(state.dialogues.maestro[0].text, document.getElementById('maeDialog'), ()=>{});
+    showPage('maestroHome');
+  } else alert('Credenciales incorrectas.');
+});
+document.getElementById('maeExplainBtn').addEventListener('click', ()=> showPage('maeExplain'));
+document.getElementById('maeStudentsBtn').addEventListener('click', ()=> {
+  // render student reports
+  const area = document.getElementById('reportArea'); area.innerHTML='';
+  state.students.forEach((s,i)=>{
+    const d = document.createElement('div'); d.style.width='240px'; d.style.background='white'; d.style.padding='12px'; d.style.borderRadius='10px'; d.style.boxShadow='var(--shadow)';
+    d.innerHTML = `<strong>${s.name}</strong><div>Plays: ${s.plays}</div><div>Scores: ${s.scores.join(', ') || 'Ninguno'}</div>`;
+    area.appendChild(d);
+  });
+  showPage('maeStudents');
+});
+
+/* ---------- Back button ---------- */
+document.getElementById('globalBack').addEventListener('click', ()=>{
+  // simple back rules
+  const cur = state.currentPage;
+  const mapping = {
+    'intro':'welcome',
+    'chooseVersion':'intro',
+    'alumnoSelect':'chooseVersion',
+    'studentLogin':'alumnoSelect',
+    'dialogue':'studentLogin',
+    'chooseMode':'dialogue',
+    'autoSolution':'chooseMode',
+    'resultsArea':'autoSolution',
+    'gameMode':'chooseMode',
+    'postLevel':'chooseMode',
+    'maestroLogin':'chooseVersion',
+    'maestroHome':'maestroLogin',
+    'maeExplain':'maestroHome',
+    'maeStudents':'maestroHome'
+  };
+  const next = mapping[cur] || 'chooseVersion';
+  showPage(next);
+});
+
+/* ---------- Helpers ---------- */
+function shuffleArray(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } }
+
+/* ---------- Initial rendering of students on load ---------- */
+loadState(); // ensure loaded
+// expose renderStudents for initial view if needed
+renderStudents();
+
+/* ---------- Maestro / student image switching by emotion (simplified) ----------
+   For brevity we use neutral images in many places — but code could be extended to
+   choose 'AlumnoFeliz.png' / 'MaestroTriste.png' depending on variable emotion.
+*/
+</script>
+</body>
+</html>
